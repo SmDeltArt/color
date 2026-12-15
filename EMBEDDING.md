@@ -81,3 +81,24 @@ Give the assistant repository access or paste this guide plus the bridge/picker 
 ## Canvas colour-scheme regression
 
 A transparent iframe can still paint an opaque canvas when its used colour scheme differs from the embedded document. For this widget keep `color-scheme: only light` on BOTH the iframe element and the widget html root. The picker panel can independently use dark or light theme tokens. Avoid forcing only one side to dark or relying on `background:transparent` alone. A Chromium fixture reproduces the white canvas with mismatched schemes and verifies outside-panel pixel equality after alignment in dark/light desktop and mobile-sized hosts. `only light` also opts the canvas out of automatic darkening. Topic.earth has a regression test in tools/check-picker-transparency.cjs.
+
+## Restoring a saved Content Forge gradient
+
+Content Forge stays in `CAD-DELTAI/content-forge` and embeds the existing widget at
+`https://color-picker.caddeltai.com/smart-color-picker.html?embed=overlay`. No copied
+widget source or provider secrets are needed in that consumer. The existing
+`caddeltai.com` subdomain allowlist includes `https://content.caddeltai.com`.
+
+After `scp:open`, send `scp:setGradient` with `{requestId, open, type, angle, stops}`.
+Stops use `{pos, hex, a}` and must contain 2–8 valid entries. The widget restores
+them using the same validator as its direct gradient import, then responds to the
+exact parent origin with `scp:gradient-ready` containing `{requestId, ok}`.
+Wait for the matching successful acknowledgement before accepting preview or
+validation events. Older deployments do not acknowledge this contract: retain
+the saved value and explain that the shared widget needs updating.
+
+`open:false` permits restoring a solid control without showing the gradient
+section. Omitting `stops` retains the previous toggle/type/angle behavior.
+Incoming bridge messages require both the allowed origin and the actual parent
+window. This contract needs no Vercel environment variable; deploy this widget
+revision to its existing project.

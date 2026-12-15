@@ -4770,7 +4770,7 @@ function initDirectGradientEyedropper({ trigger, onApply, onInfo }) {
         requestAnimationFrame(() => requestAnimationFrame(emitSize));
 
         window.addEventListener("message", (e) => {
-          if (!isAllowed(e.origin)) return;
+          if (e.source !== window.parent || !isAllowed(e.origin)) return;
           const msg = e.data;
           if (!msg || msg.type !== "smart-widget") return;
 
@@ -4860,6 +4860,13 @@ function initDirectGradientEyedropper({ trigger, onApply, onInfo }) {
           // Any subset accepted; missing keys leave current state.
           if (msg.action === "scp:setGradient") {
             const d = msg.data || {};
+            // Restore stops atomically before accepting edits in a consumer.
+            // Existing hosts without stops keep the original toggle contract.
+            if (Object.prototype.hasOwnProperty.call(d, "stops") && !applyInspectedGradient(d)) {
+              if (typeof d.requestId === "string" && d.requestId.length <= 80)
+                e.source.postMessage({type:"smart-widget",action:"scp:gradient-ready",data:{requestId:d.requestId,ok:false}}, e.origin);
+              return;
+            }
             if (typeof d.open === "boolean") {
               const isOpen = $("gradBody").classList.contains("open");
               if (d.open !== isOpen) {
@@ -4877,6 +4884,8 @@ function initDirectGradientEyedropper({ trigger, onApply, onInfo }) {
               updateAngleBar();
             }
             renderGradient();
+            if (typeof d.requestId === "string" && d.requestId.length <= 80)
+              e.source.postMessage({type:"smart-widget",action:"scp:gradient-ready",data:{requestId:d.requestId,ok:true}}, e.origin);
             emitColor();
           }
 
@@ -5062,4 +5071,3 @@ function initDirectGradientEyedropper({ trigger, onApply, onInfo }) {
     </script>
   </body>
 </html>
-
